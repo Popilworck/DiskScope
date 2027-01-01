@@ -1,7 +1,7 @@
 using System.Collections;
 using System.IO;
 
-namespace DiskScope;
+namespace DiscScope;
 
 // Immutable once published. A slot identifies one path, not one NTFS ID.
 // Folder objects own linked chains of slots. Names never cross a slab boundary.

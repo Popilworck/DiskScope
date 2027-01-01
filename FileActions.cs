@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace DiskScope;
+namespace DiscScope;
 
 static class FileActions
 {
@@ -106,7 +106,7 @@ static class FileActions
                 completion.SetResult(result);
             }
             catch(Exception ex) { completion.SetException(ex); }
-        }){IsBackground=true,Name="DiskScope file operations"};
+        }){IsBackground=true,Name="DiscScope file operations"};
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         return completion.Task;

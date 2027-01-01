@@ -6,9 +6,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
-using static DiskScope.Theme;
+using static DiscScope.Theme;
 
-namespace DiskScope;
+namespace DiscScope;
 
 public partial class MainWindow : Window
 {
@@ -151,7 +151,7 @@ public partial class MainWindow : Window
         Status.ToolTip=$"{s.Reused:N0} unchanged directories reused\n{s.CacheNote ?? "Ctrl+F5 starts a full scan"}";
         if(s.MftFallback!=null) Status.ToolTip=$"MFT unavailable. {s.MftFallback}\n{Status.ToolTip}";
         if(s.UsedMft) Status.ToolTip=$"MFT scan excludes Windows approval time.\n{Status.ToolTip}";
-        Title="DiskScope — "+Status.Text;
+        Title="DiscScope — "+Status.Text;
         Progress.Foreground=s.Error!=null||stopped?Brushes.DarkOrange:Get("Bar");
         var counts=$"{s.Root.Files:N0} files   ·   {s.Root.Folders:N0} folders";
         if (s.Skipped>0) counts+=$"   ·   {s.Skipped:N0} unreadable";
@@ -384,7 +384,7 @@ public partial class MainWindow : Window
         }
         catch(Exception ex) { Notify(ex.Message); }
     }
-    void Notify(string text) => MessageBox.Show(this,text,"DiskScope",MessageBoxButton.OK,MessageBoxImage.Information);
+    void Notify(string text) => MessageBox.Show(this,text,"DiscScope",MessageBoxButton.OK,MessageBoxImage.Information);
     static void Option(ContextMenu menu,string title,Action action,string key="")
     {
         var opt=new MenuItem{Header=title,InputGestureText=key};
@@ -562,7 +562,7 @@ public partial class MainWindow : Window
     {
         var menu=DropDown(sender);
         Option(menu,Dark?"Switch to light mode":"Switch to dark mode",()=>ToggleTheme(sender,e));
-        Option(menu,"File manager defaults…",()=>Notify($"DiskScope file double-click\nOneCommander  ·  Selects the file in its folder\n\nWindows folder handler\n{FileActions.FolderHandler()}"));
+        Option(menu,"File manager defaults…",()=>Notify($"DiscScope file double-click\nOneCommander  ·  Selects the file in its folder\n\nWindows folder handler\n{FileActions.FolderHandler()}"));
         Option(menu,"Folder treemap",()=>MapFolders(sender,e));
         Option(menu,"File treemap",()=>MapFiles(sender,e));
         Option(menu,"Search files",()=>{Search.Focus();Search.SelectAll();},"Ctrl+F");
@@ -572,10 +572,10 @@ public partial class MainWindow : Window
     {
         var menu=DropDown(sender);
         Option(menu,"Navigation and controls",()=>Notify("Double-click a folder to explore it, or click + to expand it.\nClick an extension to filter. Press Esc to clear filters.\nDouble-click a file to select it in OneCommander. Right-click for File Explorer.\nCtrl-click files to toggle selection. Shift-click a range in the list. Ctrl+A selects listed files.\nDelete moves files to the Recycle Bin. Shift+Delete permanently deletes them after confirmation.\nDrag a box on the treemap to zoom. Press Esc to fit the map.\n\nMouse side buttons or Alt+Left and Alt+Right navigate history. Alt+Up opens the parent folder."));
-        Option(menu,"About DiskScope",()=>About(sender,e));
+        Option(menu,"About DiscScope",()=>About(sender,e));
         menu.IsOpen=true;
     }
-    void About(object sender,RoutedEventArgs e) => Notify("DiskScope 1.0  ·  Windows x64\n\nDisk scans are read-only. Delete uses the Recycle Bin. Shift+Delete is permanent. Size counts logical bytes. Allocated counts hard-linked storage once.");
+    void About(object sender,RoutedEventArgs e) => Notify($"DiscScope {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  Windows x64\n\nDisk scans are read-only. Delete uses the Recycle Bin. Shift+Delete is permanent. Size counts logical bytes. Allocated counts hard-linked storage once.");
     void Browse(object? sender,RoutedEventArgs e)
     {
         var picker=new OpenFolderDialog{Title="Choose a folder to scan"};
@@ -585,7 +585,7 @@ public partial class MainWindow : Window
     {
         var snapshot=data;
         if (!ExportButton.IsEnabled || snapshot==null) return;
-        var dialog=new SaveFileDialog{Filter="CSV file|*.csv",FileName="DiskScope.csv"};
+        var dialog=new SaveFileDialog{Filter="CSV file|*.csv",FileName="DiscScope.csv"};
         if(dialog.ShowDialog(this)!=true) return;
         exporting=true; StyleView();
         var path=dialog.FileName;

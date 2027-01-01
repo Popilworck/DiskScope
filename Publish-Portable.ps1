@@ -8,16 +8,16 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     $out = Join-Path $PSScriptRoot 'bin\portable'
-    $zip = Join-Path $PSScriptRoot 'bin\DiskScope-win-x64.zip'
-    dotnet publish DiskScope.csproj -c Release -r win-x64 --self-contained true "-p:Version=$Version" `
+    $zip = Join-Path $PSScriptRoot 'bin\DiscScope-win-x64.zip'
+    dotnet publish DiscScope.csproj -c Release -r win-x64 --self-contained true "-p:Version=$Version" `
         -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
         -p:EnableSingleFileAnalyzer=false -p:DebugType=None -p:DebugSymbols=false -o $out
     if ($LASTEXITCODE) { throw 'Portable build failed' }
 
     $runtime = Split-Path (Get-Command dotnet.exe).Source
     $files = @(
-        (Join-Path $out 'DiskScope.exe')
-        (Join-Path $out 'DiskScope.Mft.exe')
+        (Join-Path $out 'DiscScope.exe')
+        (Join-Path $out 'DiscScope.Mft.exe')
         (Join-Path $runtime 'LICENSE.txt')
         (Join-Path $runtime 'ThirdPartyNotices.txt')
     )
@@ -26,7 +26,7 @@ try {
     # Exercise the extracted application and its sibling helper with temporary test data.
     $test = Join-Path $PSScriptRoot ("bin\release-test-" + [guid]::NewGuid().ToString('N'))
     Expand-Archive -LiteralPath $zip -DestinationPath $test
-    $process = Start-Process -FilePath (Join-Path $test 'DiskScope.exe') -WorkingDirectory $test `
+    $process = Start-Process -FilePath (Join-Path $test 'DiscScope.exe') -WorkingDirectory $test `
         -WindowStyle Hidden -ArgumentList '--test check.log' -Wait -PassThru
     $log = Get-Content -LiteralPath (Join-Path $test 'check.log')
     if ($process.ExitCode -ne 0 -or $log[-1] -ne 'PASS') {

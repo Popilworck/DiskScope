@@ -3,7 +3,7 @@ using System.IO;
 using System.IO.Pipes;
 using System.Text;
 
-namespace DiskScope;
+namespace DiscScope;
 
 static class MftChecks
 {
@@ -102,7 +102,7 @@ static class MftChecks
     public static async Task<bool> CheckHelper()
     {
         string nonce=Guid.NewGuid().ToString("N");
-        using var pipe=new NamedPipeServerStream("DiskScope-"+nonce,PipeDirection.In,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous);
+        using var pipe=new NamedPipeServerStream("DiscScope-"+nonce,PipeDirection.In,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous);
         using var child=Process.Start(new ProcessStartInfo(MftScan.HelperPath){
             Arguments=$"! {nonce} {Environment.ProcessId}",UseShellExecute=false,CreateNoWindow=true
         })!;

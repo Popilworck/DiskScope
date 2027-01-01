@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Threading;
 using System.Windows.Controls;
 
-namespace DiskScope;
+namespace DiscScope;
 
 static class Bench
 {

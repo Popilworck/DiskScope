@@ -75,7 +75,7 @@ fn authenticate(pipe: &File, pid: u32) -> io::Result<()> {
     }
     let name =
         String::from_utf16(&path[..n as usize]).map_err(|_| io::Error::other("Invalid caller"))?;
-    let expected = env::current_exe()?.with_file_name("DiskScope.exe");
+    let expected = env::current_exe()?.with_file_name("DiscScope.exe");
     check(
         expected
             .to_str()
@@ -96,7 +96,7 @@ fn run() -> io::Result<()> {
     let pipe = OpenOptions::new()
         .write(true)
         .security_qos_flags(SECURITY_IDENTIFICATION)
-        .open(format!(r"\\.\pipe\DiskScope-{}", args[2]))?;
+        .open(format!(r"\\.\pipe\DiscScope-{}", args[2]))?;
     authenticate(&pipe, pid)?;
     let mut out = BufWriter::with_capacity(1 << 20, pipe);
     if let Err(e) = volume::scan(

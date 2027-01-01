@@ -1,7 +1,7 @@
 using System.IO;
 using System.Windows;
 
-namespace DiskScope;
+namespace DiscScope;
 public partial class App : Application
 {
     protected override async void OnStartup(StartupEventArgs e)

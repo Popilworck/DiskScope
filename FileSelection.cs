@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace DiskScope;
+namespace DiscScope;
 
 // Compact MFT entries are recreated as rows scroll into view. Keep keys, not row objects.
 sealed class FileSelection

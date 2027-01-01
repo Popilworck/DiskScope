@@ -9,7 +9,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PlatformTarget>x64</PlatformTarget>
-    <ApplicationIcon>DiskScope.ico</ApplicationIcon>
+    <ApplicationIcon>DiscScope.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.GC.HeapCount" Value="4"/>
@@ -24,7 +24,7 @@
     <Exec Command="&quot;$(CargoExe)&quot; build --release --locked --manifest-path mft\Cargo.toml --target-dir &quot;$(RustTarget)&quot;" />
   </Target>
   <ItemGroup>
-    <Content Include="$(RustTarget)\release\diskscope-mft.exe" Link="DiskScope.Mft.exe"
+    <Content Include="$(RustTarget)\release\discscope-mft.exe" Link="DiscScope.Mft.exe"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
              ExcludeFromSingleFile="true" />
   </ItemGroup>

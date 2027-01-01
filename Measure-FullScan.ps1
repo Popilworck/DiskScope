@@ -5,8 +5,8 @@ param(
     [string]$AppDirectory = (Join-Path $PSScriptRoot 'dist')
 )
 $ErrorActionPreference = 'Stop'
-$exe = (Resolve-Path -LiteralPath (Join-Path $AppDirectory 'DiskScope.exe')).Path
-$reader = (Resolve-Path -LiteralPath (Join-Path $AppDirectory 'DiskScope.Mft.exe')).Path
+$exe = (Resolve-Path -LiteralPath (Join-Path $AppDirectory 'DiscScope.exe')).Path
+$reader = (Resolve-Path -LiteralPath (Join-Path $AppDirectory 'DiscScope.Mft.exe')).Path
 $folder = Join-Path $PSScriptRoot ('bin\full-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 $null = New-Item -ItemType Directory -Path $folder
 Write-Output "Recording results in $folder"

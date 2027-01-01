@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
-namespace DiskScope;
+namespace DiscScope;
 
 static class Theme
 {

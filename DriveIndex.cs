@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Microsoft.Win32.SafeHandles;
 
-namespace DiskScope;
+namespace DiscScope;
 
 // A snapshot is usable only if the same NTFS journal still covers the entire
 // interval from BEFORE its enumeration started. Unprivileged reads omit names,
@@ -96,8 +96,15 @@ sealed class DriveIndex
             using var user=System.Security.Principal.WindowsIdentity.GetCurrent();
             bool admin=new System.Security.Principal.WindowsPrincipal(user)
                 .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
-            string file=testCache??Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "DiskScope",char.ToUpperInvariant(root[0])+(admin?"-admin":"")+".dsi");
+            string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string name=char.ToUpperInvariant(root[0])+(admin?"-admin":"")+".dsi";
+            string file=testCache??Path.Join(local,"DiscScope",name);
+            // Reuse indexes from before the rename without copying large files.
+            if(testCache==null && !File.Exists(file))
+            {
+                string legacy=Path.Join(local,"DiskScope",name);
+                if(File.Exists(legacy)) file=legacy;
+            }
             var index=new DriveIndex(file,state.id,state.next);
             if(!force && File.Exists(file))
             {

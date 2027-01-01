@@ -1,5 +1,5 @@
 using System.IO;
-namespace DiskScope;
+namespace DiscScope;
 
 enum Column { Name, Size, Allocated, Items, Files, Folders, Modified, Share, Path }
 readonly record struct Order(Column Key, bool Desc = true)

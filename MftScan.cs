@@ -4,14 +4,14 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace DiskScope;
+namespace DiscScope;
 
 static class MftScan
 {
     [DllImport("kernel32.dll")]
     static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe,out uint pid);
     const int Buffer=1024*1024;
-    internal static string HelperPath=>Path.Join(AppContext.BaseDirectory,"DiskScope.Mft.exe");
+    internal static string HelperPath=>Path.Join(AppContext.BaseDirectory,"DiscScope.Mft.exe");
 
     public static bool Supported(string path)
     {
@@ -60,7 +60,7 @@ static class MftScan
     public static async Task<Entry> Read(string path,CancellationToken token,Action<string> status,Stopwatch clock,Timings times,LinkAccounting links)
     {
         string nonce=Guid.NewGuid().ToString("N");
-        using var pipe=new NamedPipeServerStream("DiskScope-"+nonce,PipeDirection.In,1,PipeTransmissionMode.Byte,
+        using var pipe=new NamedPipeServerStream("DiscScope-"+nonce,PipeDirection.In,1,PipeTransmissionMode.Byte,
             PipeOptions.Asynchronous,Buffer,0);
         var launch=new ProcessStartInfo(HelperPath){
             Arguments=$"{char.ToUpperInvariant(path[0])} {nonce} {Environment.ProcessId}"+(Timings.Tune?" --tune":Timings.ProfileLog!=null?" --profile":""),

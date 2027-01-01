@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace DiskScope;
+namespace DiscScope;
 
 // Compact blocks make drive-wide searches sequential. A single writer at a time
 // appends a directory. Readers snapshot the used lengths, never the whole index.

@@ -6,7 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-namespace DiskScope;
+namespace DiscScope;
 static class Checks
 {
     [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
@@ -40,7 +40,7 @@ static class Checks
         output=Path.GetFullPath(args[1]);
         File.WriteAllText(output,"Starting\n");
         Application.Current.ShutdownMode=ShutdownMode.OnExplicitShutdown;
-        var temp=Directory.CreateTempSubdirectory("DiskScope-check-");
+        var temp=Directory.CreateTempSubdirectory("DiscScope-check-");
         int code=1;
         try
         {
@@ -341,9 +341,9 @@ static class Checks
             if (args.ElementAtOrDefault(2)=="--actions")
             {
                 // Only exercise the shell on a newly generated private fixture.
-                var fixture=Directory.CreateDirectory(Path.Join(root,"DiskScope recycle test")).FullName;
-                string original=Path.Join(fixture,"DiskScope test "+Guid.NewGuid().ToString("N")+".tmp");
-                string other=Path.Join(fixture,"DiskScope alias "+Guid.NewGuid().ToString("N")+".tmp");
+                var fixture=Directory.CreateDirectory(Path.Join(root,"DiscScope recycle test")).FullName;
+                string original=Path.Join(fixture,"DiscScope test "+Guid.NewGuid().ToString("N")+".tmp");
+                string other=Path.Join(fixture,"DiscScope alias "+Guid.NewGuid().ToString("N")+".tmp");
                 File.WriteAllBytes(original,new byte[32768]);
                 Check(CreateHardLinkW(other,original,0),"recycle fixture created");
                 w.StartScan(fixture);
@@ -363,13 +363,13 @@ static class Checks
                     fresh.Root.Files==1 && fresh.Root.Size==32768 && fresh.Root.Allocated==32768 &&
                     updated.Rows[0].Allocated==32768 && updated.Mapped==32768 && fresh.Duplicates==0 &&
                     updated.Types.Single().Files==1 && !FileActions.IsFile(target),"Windows recycle and hard-link allocation transfer");
-                w.Search.Text="DiskScope";
-                await Wait(()=>w.data?.Request.Search=="DiskScope");
+                w.Search.Text="DiscScope";
+                await Wait(()=>w.data?.Request.Search=="DiscScope");
                 Check(w.data!.Rows.Length==1 && w.data.Rows[0]!=target,"deleted path excluded from search");
                 File.AppendAllText(updated.Rows[0].FullPath,"changed");
                 bool refused=(await w.DeleteFiles([new(updated.Rows[0])],false)).Failed==1;
                 Check(refused && File.Exists(updated.Rows[0].FullPath),"changed file protected against stale deletion");
-                var batch=Directory.CreateDirectory(Path.Join(root,"DiskScope batch "+Guid.NewGuid().ToString("N"))).FullName;
+                var batch=Directory.CreateDirectory(Path.Join(root,"DiscScope batch "+Guid.NewGuid().ToString("N"))).FullName;
                 for(int i=0;i<4;i++) File.WriteAllBytes(Path.Join(batch,$"sample {i}.bin"),new byte[100+i]);
                 w.StartScan(batch);
                 await Wait(()=>w.data?.Request.Complete==true && w.data.Rows.Length==4);
@@ -385,7 +385,7 @@ static class Checks
                     Directory.GetFiles(batch).Length==2 && w.Picks.Count==0 && w.data!.Types.Single().Files==2 &&
                     w.data.Rows.All(row=>File.Exists(row.FullPath)),"permanent batch skips changed and unselected paths, updates totals");
                 var recycleDir=Directory.CreateDirectory(Path.Join(root,"Recycle batch "+Guid.NewGuid().ToString("N"))).FullName;
-                for(int i=0;i<4;i++) File.WriteAllBytes(Path.Join(recycleDir,$"DiskScope test {i}.tmp"),new byte[200+i]);
+                for(int i=0;i<4;i++) File.WriteAllBytes(Path.Join(recycleDir,$"DiscScope test {i}.tmp"),new byte[200+i]);
                 w.StartScan(recycleDir);
                 await Wait(()=>w.data?.Request.Complete==true && w.data.Rows.Length==4);
                 w.FilesButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

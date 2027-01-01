@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "diskscope-mft"
+name = "discscope-mft"
 version = "0.1.0"
 dependencies = [
  "windows-sys",

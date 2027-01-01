@@ -26,19 +26,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $zip = 'bin/DiskScope-win-x64.zip'
+          $zip = 'bin/DiscScope-win-x64.zip'
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           $notes = @"
           **Windows x64** · Portable disk usage analyzer with an interactive treemap and fast NTFS scans.
 
-          1. Download **DiskScope-win-x64.zip** below.
-          2. Extract the entire ZIP and run **DiskScope.exe**. Keep **DiskScope.Mft.exe** beside it. No installer or separate .NET or Rust installation is needed.
+          1. Download **DiscScope-win-x64.zip** below.
+          2. Extract the entire ZIP and run **DiscScope.exe**. Keep **DiscScope.Mft.exe** beside it. No installer or separate .NET or Rust installation is needed.
           3. Windows may request administrator approval for the fast NTFS scan. Decline to use a standard folder scan.
 
           This build is unsigned. Windows may show an unknown publisher warning.
 
-          SHA-256 for DiskScope-win-x64.zip
+          SHA-256 for DiscScope-win-x64.zip
 
               $hash
           "@
-          gh release create $env:GITHUB_REF_NAME $zip --verify-tag --title "DiskScope $env:GITHUB_REF_NAME" --notes $notes
+          gh release create $env:GITHUB_REF_NAME $zip --verify-tag --title "DiscScope $env:GITHUB_REF_NAME" --notes $notes
