@@ -72,6 +72,7 @@ sealed class Table : Grid
         if (reset) { scroll.Value = 0; current = -1; }
         if (!IsTypes && current>=0 && (current>=Count || !Equals(AtRow(current),Selection))) current=-1;
         hover = -1;
+        if(result==null && !reset) { Redraw(); return; }
         LayoutScroll();
     }
     public void Reveal(int i)
@@ -146,8 +147,7 @@ sealed class Table : Grid
     internal void PickAll()
     {
         if(Data==null || IsTypes || collapsed) return;
-        Picks.Clear();
-        for(int i=0;i<Data.Rows.Length;i++) Picks.Add(Data.Rows.Key(i));
+        Picks.SelectAll(Data);
         Picked?.Invoke(Picks.First);
     }
     void Click(object sender, MouseButtonEventArgs e)
@@ -345,7 +345,7 @@ sealed class Table : Grid
                     {
                         string val=c.Id switch {
                             Column.Size => Format.Size(size), Column.Allocated=>Format.Size(f!.Allocated),
-                            Column.Modified=>Format.Date(f!.Modified), Column.Path=>f!.Parent!.FullPath,
+                    Column.Modified=>Format.Date(f!.Modified), Column.Path=>f!.Parent?.FullPath??"",
                             Column.Items=>f!.IsFolder?(f.Files+f.Folders).ToString("N0"):"",
                             Column.Files=>types?k!.Files.ToString("N0"):f!.IsFolder?f.Files.ToString("N0"):"",
                             Column.Folders=>f!.IsFolder?f.Folders.ToString("N0"):"",_=>""

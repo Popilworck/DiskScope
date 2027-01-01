@@ -64,33 +64,48 @@ static class FileActions
         public readonly HashSet<long> Linked=[];
         public int Failed;
         public string? FirstFailure;
+        public void Success(RowKey key,bool linked)
+        {
+            if(linked && key.FileId!=0) Linked.Add(key.FileId);
+            Deleted.Add(key);
+        }
+        public void Fail(RowKey key,Exception error)
+        {
+            Failed++;
+            FirstFailure??=$"{key}\n{error.Message}";
+        }
     }
     public static Task<DeleteResult> DeleteAsync(RowKey[] files,bool permanent,IntPtr owner,
         CancellationToken token,IProgress<int> progress)
     {
         var completion=new TaskCompletionSource<DeleteResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread=new Thread(()=>{
-            var result=new DeleteResult();
-            foreach(var key in files)
+            try
             {
-                if(token.IsCancellationRequested) break;
-                try
+                var result=new DeleteResult();
+                const int batchSize=64;
+                for(int start=0;start<files.Length && !token.IsCancellationRequested;start+=batchSize)
                 {
-                    var file=key.Resolve();
-                    bool linked=permanent ? Validate(file,file.FullPath,true) : Recycle(file,owner);
-                    if(linked && file.FileId!=0) result.Linked.Add(file.FileId);
-                    result.Deleted.Add(key);
+                    var batch=files.AsSpan(start,Math.Min(batchSize,files.Length-start));
+                    if(permanent)
+                    {
+                        foreach(var key in batch)
+                        {
+                            if(token.IsCancellationRequested) break;
+                            try
+                            {
+                                var file=key.Resolve();
+                                result.Success(key,Validate(file,file.FullPath,true));
+                            }
+                            catch(Exception ex) { result.Fail(key,ex); }
+                        }
+                    }
+                    else if(!RecycleBatch(batch,owner,token,result)) break;
+                    progress.Report(result.Deleted.Count+result.Failed);
                 }
-                catch(OperationCanceledException) { break; }
-                catch(Exception ex)
-                {
-                    result.Failed++;
-                    result.FirstFailure??=$"{key}\\n{ex.Message}";
-                }
-                int done=result.Deleted.Count+result.Failed;
-                if(done%50==0) progress.Report(done);
+                completion.SetResult(result);
             }
-            completion.SetResult(result);
+            catch(Exception ex) { completion.SetException(ex); }
         }){IsBackground=true,Name="DiskScope file operations"};
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
@@ -137,35 +152,65 @@ static class FileActions
         return info.Links>1;
     }
 
-    // Queue exactly one shell item, never a wildcard or a permanent-delete fallback.
-    static bool Recycle(Entry file,IntPtr owner)
+    // Bound each shell operation so cancellation can stop subsequent batches.
+    // Only queue validated, individual paths. Never retry as a permanent delete.
+    static bool RecycleBatch(ReadOnlySpan<RowKey> files,IntPtr owner,CancellationToken token,DeleteResult result)
     {
-        string path=file.FullPath;
-        bool linked=Validate(file,path);
-        var op=(IFileOperation)new FileOperation();
-        IntPtr item=IntPtr.Zero;
+        var queued=new List<(RowKey Key,string Path,bool Linked)>(files.Length);
+        IFileOperation? op=null;
         try
         {
+            try
+            {
+                op=(IFileOperation)new FileOperation();
+                const uint silent=4, noConfirm=0x10, noErrorUI=0x400, warnPermanent=0x4000,
+                    recycleOnDelete=0x80000, addUndoRecord=0x20000000;
+                op.SetOwnerWindow(owner);
+                op.SetOperationFlags(silent|noConfirm|noErrorUI|warnPermanent|recycleOnDelete|addUndoRecord);
+            }
+            catch(Exception ex)
+            {
+                foreach(var key in files) result.Fail(key,ex);
+                return false;
+            }
             var iid=new Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE");
-            SHCreateItemFromParsingName(path,0,ref iid,out item);
-            const uint silent=4, noConfirm=0x10, noErrorUI=0x400, warnPermanent=0x4000,
-                recycleOnDelete=0x80000, earlyFailure=0x100000, addUndoRecord=0x20000000;
-            op.SetOwnerWindow(owner);
-            op.SetOperationFlags(silent|noConfirm|noErrorUI|warnPermanent|recycleOnDelete|earlyFailure|addUndoRecord);
-            op.DeleteItem(item,0);
-            op.PerformOperations();
-            op.GetAnyOperationsAborted(out bool aborted);
-            if(aborted) throw new OperationCanceledException();
-            // A failed operation can still return a successful HRESULT.
-            try { File.GetAttributes(path); }
-            catch(FileNotFoundException) { return linked; }
-            throw new IOException("Windows left the file in place. It may be in use.");
+            foreach(var key in files)
+            {
+                if(token.IsCancellationRequested) return false;
+                IntPtr item=0;
+                try
+                {
+                    var file=key.Resolve();
+                    string path=file.FullPath;
+                    bool linked=Validate(file,path);
+                    SHCreateItemFromParsingName(path,0,ref iid,out item);
+                    op.DeleteItem(item,0);
+                    queued.Add((key,path,linked));
+                }
+                catch(Exception ex) { result.Fail(key,ex); }
+                finally { if(item!=0) Marshal.Release(item); }
+            }
+            if(token.IsCancellationRequested) return false;
+            if(queued.Count==0) return true;
+
+            bool aborted=false;
+            Exception? error=null;
+            try { op.PerformOperations(); }
+            catch(Exception ex) { error=ex; }
+            try { op.GetAnyOperationsAborted(out aborted); }
+            catch(Exception ex) { error??=ex; aborted=true; }
+
+            // Even a failed or cancelled batch can have moved some files.
+            foreach(var (key,path,linked) in queued)
+            {
+                try { File.GetAttributes(path); }
+                catch(FileNotFoundException) { result.Success(key,linked); continue; }
+                catch(Exception ex) { result.Fail(key,ex); continue; }
+                result.Fail(key,error??new IOException("Windows left the file in place. It may be in use."));
+            }
+            return !aborted;
         }
-        finally
-        {
-            if(item!=0) Marshal.Release(item);
-            Marshal.FinalReleaseComObject(op);
-        }
+        finally { if(op!=null) Marshal.FinalReleaseComObject(op); }
     }
 
     [DllImport("shell32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,PreserveSig=false)]

@@ -206,6 +206,7 @@ public partial class MainWindow : Window
             if (delay>0) await Task.Delay(delay,token);
             var result=await Task.Run(()=>ViewData.Build(q,token,previous),token);
             if (token.IsCancellationRequested) return;
+            if(Picks.HasSnapshot && previous?.Request.Complete==false) SelectItem(null);
             data=result;
             MainList.Update(result,reset);
             TypeList.Filter=filter;
@@ -347,10 +348,17 @@ public partial class MainWindow : Window
                 await scan.Saving;
                 if(closing || scan!=active) return result;
                 query?.Cancel();
-                scan.ForgetFiles(result,other);
+                // Old compact row keys lose their parents on retirement. Detach
+                // the old view before any redraw can resolve one of those keys.
+                MainList.Update(null,false);
+                TypeList.Update(null,false);
+                Map.Data=null;
+                Map.Refresh();
                 data=null;
                 reveal=null;
                 SelectItem(null);
+                scan.ForgetFiles(result,other);
+                UpdateStatus();
                 Refresh();
             }
             string status=permanent?"Permanently deleted":"Moved to Recycle Bin";

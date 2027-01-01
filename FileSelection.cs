@@ -7,18 +7,50 @@ namespace DiskScope;
 // Compact MFT entries are recreated as rows scroll into view. Keep keys, not row objects.
 sealed class FileSelection
 {
-    HashSet<RowKey> keys=[];
+    // Select-all holds the displayed rows. Only individual changes need storage.
+    ViewData? all;
+    HashSet<RowKey> keys=[],excluded=[];
     long bytes;
-    public int Count=>keys.Count;
-    public IEnumerable<RowKey> Keys=>keys;
-    public Entry? First=>Count==0?null:keys.First().Resolve();
+    public bool HasSnapshot=>all!=null;
+    public int Count=>(all?.Rows.FileCount??0)-excluded.Count+keys.Count;
+    public IEnumerable<RowKey> Keys=>all==null ? keys :
+        all.Rows.Files().Where(k=>!excluded.Contains(k)).Concat(keys);
+    public Entry? First=>Count==0?null:Keys.First().Resolve();
     public string Summary=>$"{Count:N0} files selected · {Format.Size(bytes)}";
-    public bool Contains(Entry file)=>keys.Contains(new(file));
+
+    bool InSnapshot(RowKey key)
+    {
+        if(all==null || key.Direct is {} item && !FileActions.IsFile(item)) return false;
+        var q=all.Request;
+        if(q.Filter!=null && key.Extension!=q.Filter) return false;
+        if(q.Search.Length!=0 && !key.Name.Contains(q.Search,StringComparison.OrdinalIgnoreCase)) return false;
+        for(var p=key.Parent;p!=null;p=p.Parent)
+        {
+            if(p==q.Scope) return true;
+            if(!q.Flat && q.Filter==null && q.Search.Length==0 && !q.Expanded.Contains(p)) return false;
+        }
+        return false;
+    }
+    public bool Contains(Entry file)
+    {
+        var key=new RowKey(file);
+        return keys.Contains(key) || (InSnapshot(key) && !excluded.Contains(key));
+    }
     public void Clear()
     {
+        all=null;
         if(keys.Count>65536) keys=[];
         else keys.Clear();
+        if(excluded.Count>65536) excluded=[];
+        else excluded.Clear();
         bytes=0;
+    }
+    public void SelectAll(ViewData data)
+    {
+        Clear();
+        if(data.Rows.FileCount==0) return;
+        all=data;
+        bytes=data.Rows.FileBytes;
     }
     public void Set(Entry? file)
     {
@@ -27,12 +59,13 @@ sealed class FileSelection
     }
     public void Add(RowKey key)
     {
-        if(key.Parent!=null && (key.Direct==null || FileActions.IsFile(key.Direct)) && keys.Add(key)) bytes+=key.Size;
+        if(key.Parent==null || key.Direct is {} item && !FileActions.IsFile(item)) return;
+        if(InSnapshot(key)?excluded.Remove(key):keys.Add(key)) bytes+=key.Size;
     }
     public void Toggle(Entry file)
     {
         var key=new RowKey(file);
-        if(keys.Remove(key)) bytes-=key.Size;
+        if(keys.Remove(key) || (InSnapshot(key) && excluded.Add(key))) bytes-=key.Size;
         else Add(key);
     }
 }

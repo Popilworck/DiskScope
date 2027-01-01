@@ -158,6 +158,7 @@ sealed class TreeMap : Surface
     }
     Cell? At(Point pos)
     {
+        if(picture==null) return null;
         if (hit.TryGetValue(((int)pos.X/Bucket,(int)pos.Y/Bucket),out var bucket))
             for(int i=bucket.Count-1;i>=0;i--)
                 if (bucket[i].Bounds.Contains(pos)) return bucket[i];
@@ -263,7 +264,7 @@ sealed class TreeMap : Surface
                 selectionOverlay=new DrawingGroup();
                 using(var layer=selectionOverlay.Open())
                 {
-                    if(Picks.Count<cells.Count)
+                    if(!Picks.HasSnapshot && Picks.Count<cells.Count)
                     {
                         foreach(var key in Picks.Keys)
                             if(cells.TryGetValue(key.Resolve(),out var chosen)) Outline(layer,chosen,true);

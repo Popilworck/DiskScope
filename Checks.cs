@@ -99,6 +99,12 @@ static class Checks
             w.Map.Select!(deep);
             await Wait(()=>w.data!.Rows.Contains(deep));
             Check(w.MainList.Selection==deep,"nested treemap selection");
+            w.MainList.PickAll();
+            var shown=w.data!.Rows.Where(FileActions.IsFile).ToArray();
+            Check(shown.Length>0 && shown.Length<scan.Root.Files && w.Picks.Count==shown.Length &&
+                w.Picks.Keys.SequenceEqual(shown.Select(f=>new RowKey(f))) &&
+                scan.Root.WalkFiles(default).All(f=>w.Picks.Contains(f)==shown.Contains(f)),
+                "tree select-all excludes folders and collapsed descendants");
             w.TreeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             w.MainList.Open!(view.Rows[0]);
             await Wait(()=>w.data?.Request.Scope==view.Rows[0]);
@@ -160,7 +166,13 @@ static class Checks
             w.MainList.Pick(4,ModifierKeys.None,true);
             Check(w.Picks.Count==4 && !w.Picks.Contains(w.data.Rows[1]),"Ctrl toggle and context menu preserve selection");
             w.MainList.PickAll();
-            Check(w.Picks.Count==10000,"select all excludes root");
+            Check(w.Picks.HasSnapshot && w.Picks.Count==10000 && !w.Picks.Contains(smallDir.Item) &&
+                w.Picks.Summary.Contains(Format.Size(group.Size)),"select all excludes root and uses cached totals");
+            w.MainList.Pick(2,ModifierKeys.Control);
+            Check(w.Picks.Count==9999 && !w.Picks.Contains(w.data.Rows[1]) &&
+                w.Picks.Keys.Count()==9999,"deselect compact file from select-all");
+            w.MainList.Pick(2,ModifierKeys.Control);
+            Check(w.Picks.Count==10000 && w.Picks.Contains(w.data.Rows[1]),"restore select-all exclusion");
             var review=new DeleteDialog(w,w.Picks.Keys.ToArray(),true){ShowActivated=false,
                 WindowStartupLocation=WindowStartupLocation.Manual,Left=-4000,Top=-4000};
             review.Show();
@@ -178,6 +190,14 @@ static class Checks
             Check(w.data!.Tiles.Length==3 && w.data.Request.Scope==grouped,"Back restores grouping");
             w.BackButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Wait(()=>w.data?.Request.Scope==scan.Root);
+            var compactView=ViewData.Build(initial.Request with {Flat=true,Scope=smallDir.Item},default);
+            w.MainList.Update(compactView,true);
+            var staleKey=compactView.Rows.Key(0);
+            grouped.Index!.RemoveFiles([staleKey]);
+            w.MainList.Redraw();
+            await Wait(()=>w.MainList.PaintedView==compactView);
+            Check(staleKey.Parent==null,"File View redraw tolerates retired compact row");
+            w.MainList.Update(w.data,true);
             Entry Fixture(Entry? parent, int level, int index)
             {
                 if (level==5)
@@ -296,7 +316,16 @@ static class Checks
             w.TypeList.FilterClick!(".mp4");
             await Wait(()=>w.data?.Request.Filter==".mp4");
             Check(w.data!.Rows.Length>0 && w.data.Rows.All(r=>r.Extension==".mp4"),"search, filter and history");
+            w.MainList.PickAll();
+            Check(w.Picks.Count==w.data.Rows.Length && w.Picks.Keys.SequenceEqual(w.data.Rows.Files()) &&
+                w.data.Rows.All(w.Picks.Contains) && !w.Picks.Contains(view.Rows[0]),"select-all respects search and filter");
             string csv=Path.Join(root,"out.csv");
+            File.WriteAllText(csv,"original");
+            var priorFiles=Directory.GetFiles(root).ToHashSet();
+            try { ViewData.WriteCsv(csv,writer=>{ writer.Write("partial"); throw new IOException("test write failure"); }); }
+            catch(IOException ex) when(ex.Message=="test write failure") { }
+            Check(File.ReadAllText(csv)=="original" && priorFiles.SetEquals(Directory.GetFiles(root)),
+                "failed CSV export preserves destination and removes temporary file");
             w.data.Export(csv);
             Check(File.ReadLines(csv).Count()==w.data.Rows.Length+1,"CSV export");
             w.TreeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -355,6 +384,22 @@ static class Checks
                 Check(deleted.Deleted.Count==2 && deleted.Failed==1 && File.Exists(changed) &&
                     Directory.GetFiles(batch).Length==2 && w.Picks.Count==0 && w.data!.Types.Single().Files==2 &&
                     w.data.Rows.All(row=>File.Exists(row.FullPath)),"permanent batch skips changed and unselected paths, updates totals");
+                var recycleDir=Directory.CreateDirectory(Path.Join(root,"Recycle batch "+Guid.NewGuid().ToString("N"))).FullName;
+                for(int i=0;i<4;i++) File.WriteAllBytes(Path.Join(recycleDir,$"DiskScope test {i}.tmp"),new byte[200+i]);
+                w.StartScan(recycleDir);
+                await Wait(()=>w.data?.Request.Complete==true && w.data.Rows.Length==4);
+                w.FilesButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Wait(()=>w.data?.Request.Flat==true);
+                w.MainList.PickAll();
+                var targets=w.Picks.Keys.ToArray();
+                Check(targets.Length==4 && targets.All(k=>k.Parent!.FullPath==recycleDir),"recycle selection limited to fixture");
+                string stale=targets[1].ToString();
+                File.AppendAllText(stale,"edited");
+                var recycled=await w.DeleteFiles(targets,false);
+                await Wait(()=>w.data?.Rows.Length==1 && w.MainList.PaintedView==w.data);
+                Check(recycled.Deleted.Count==3 && recycled.Failed==1 && Directory.GetFiles(recycleDir).Single()==stale &&
+                    w.data!.Rows[0].FullPath==stale && w.data.Types.Single().Files==1 && w.Picks.Count==0,
+                    "batch recycle preserves changed file and refreshes File View");
                 Log("Windows folder handler "+FileActions.FolderHandler());
             }
             else if (args.Length>=3)

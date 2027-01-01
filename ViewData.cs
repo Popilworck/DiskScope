@@ -113,11 +113,13 @@ record ViewData(Request Request, RowList Rows, Kind[] Types, Tile[] Tiles, long 
             var keys=found!.ToArray();
             found = null;
             Sort(keys, q.Order, token);
-            rows=new(keys);
+            rows=new(keys,keys.Length,visible,0);
         }
         else
         {
             var tree = new List<RowKey>();
+            int fileCount=0,firstFile=-1;
+            long fileBytes=0;
             void Append(Entry parent)
             {
                 var children = parent.ChildKeys().ToArray();
@@ -125,11 +127,19 @@ record ViewData(Request Request, RowList Rows, Kind[] Types, Tile[] Tiles, long 
                 foreach (var child in children)
                 {
                     tree.Add(child);
-                    if (child.Direct is {IsFolder:true} folder && q.Expanded.Contains(folder)) Append(folder);
+                    if (child.Direct is {IsFolder:true} folder)
+                    {
+                        if(q.Expanded.Contains(folder)) Append(folder);
+                    }
+                    else
+                    {
+                        if(fileCount++==0) firstFile=tree.Count-1;
+                        fileBytes+=child.Size;
+                    }
                 }
             }
             Append(q.Scope);
-            rows = new(tree.ToArray());
+            rows = new(tree.ToArray(),fileCount,fileBytes,firstFile);
         }
         token.ThrowIfCancellationRequested();
         return new(q, rows, types, tiles, total, visible, files);
@@ -215,10 +225,20 @@ record ViewData(Request Request, RowList Rows, Kind[] Types, Tile[] Tiles, long 
         { throw new OperationCanceledException(token); }
     }
 
-    public void Export(string path)
+    public void Export(string path) => WriteCsv(path,Export);
+    internal static void WriteCsv(string path,Action<TextWriter> write)
     {
-        using var output = new StreamWriter(path, false, new System.Text.UTF8Encoding(true));
-        Export(output);
+        string destination=Path.GetFullPath(path);
+        string temp=Path.Join(Path.GetDirectoryName(destination)!,Path.GetRandomFileName());
+        var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+        try
+        {
+            using(stream)
+            using(var output=new StreamWriter(stream,new System.Text.UTF8Encoding(true)))
+                write(output);
+            File.Move(temp,destination,true);
+        }
+        finally { File.Delete(temp); }
     }
     internal void Export(TextWriter output)
     {

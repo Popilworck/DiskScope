@@ -129,9 +129,16 @@ readonly struct RowKey : IEquatable<RowKey>
     public Entry? Parent=>id<0?((Entry)source).Parent:Store.At(id).Parent;
 }
 
-sealed class RowList(RowKey[] keys):IEnumerable<Entry>
+sealed class RowList(RowKey[] keys,int fileCount,long fileBytes,int firstFile):IEnumerable<Entry>
 {
     public int Length=>keys.Length;
+    public int FileCount=>fileCount;
+    public long FileBytes=>fileBytes;
+    public IEnumerable<RowKey> Files()
+    {
+        for(int i=firstFile;i>=0 && i<keys.Length;i++)
+            if(keys[i].Direct?.IsFolder!=true) yield return keys[i];
+    }
     public Entry this[int i]=>keys[i].Resolve();
     public RowKey Key(int i)=>keys[i];
     public int IndexOf(Entry item)=>Array.FindIndex(keys,k=>k.Matches(item));
