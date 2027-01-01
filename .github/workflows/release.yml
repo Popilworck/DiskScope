@@ -1,0 +1,44 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Test NTFS reader
+        run: cargo test --locked --manifest-path mft/Cargo.toml
+      - name: Package and test portable app
+        run: .\Publish-Portable.ps1 -Version ($env:GITHUB_REF_NAME.Substring(1))
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = 'bin/DiskScope-win-x64.zip'
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $notes = @"
+          **Windows x64** · Portable disk usage analyzer with an interactive treemap and fast NTFS scans.
+
+          1. Download **DiskScope-win-x64.zip** below.
+          2. Extract the entire ZIP and run **DiskScope.exe**. Keep **DiskScope.Mft.exe** beside it. No installer or separate .NET or Rust installation is needed.
+          3. Windows may request administrator approval for the fast NTFS scan. Decline to use a standard folder scan.
+
+          This build is unsigned. Windows may show an unknown publisher warning.
+
+          SHA-256 for DiskScope-win-x64.zip
+
+              $hash
+          "@
+          gh release create $env:GITHUB_REF_NAME $zip --verify-tag --title "DiskScope $env:GITHUB_REF_NAME" --notes $notes

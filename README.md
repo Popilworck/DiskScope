@@ -1,6 +1,10 @@
 # DiskScope
 
-Open **dist/DiskScope.exe** on x64 Windows with the .NET 9 Desktop Runtime. Keep the Rust reader **DiskScope.Mft.exe** beside **DiskScope.exe**. Rust is only required to build the reader. It starts a read-only scan of the system drive. To start in a specific folder, drag it onto the EXE or pass the folder path as the first argument.
+**[Download DiskScope for Windows x64](https://github.com/Popilworck/DiskScope/releases/latest/download/DiskScope-win-x64.zip)** · [Release notes and SHA-256](https://github.com/Popilworck/DiskScope/releases/latest)
+
+Extract the entire ZIP and run **DiskScope.exe**. Keep **DiskScope.Mft.exe** beside it. The portable build includes .NET and requires no installation. The executables are unsigned, so Windows may display an unknown publisher warning.
+
+DiskScope starts a read-only scan of the system drive. Approve the administrator prompt for a fast NTFS scan or decline to scan normally. To start in a specific folder, drag it onto **DiskScope.exe** or pass the folder path as the first argument.
 
 ## Using the viewer
 
@@ -38,7 +42,11 @@ Dedicated workers enumerate folders at below-normal priority. The UI draws visib
 
 ## Build and verify
 
-Build on Windows x64 with the .NET 9 SDK and stable Rust with Cargo. The .NET project builds and publishes the Rust helper alongside the WPF application. This machine uses the x86_64-pc-windows-gnu toolchain.
+Build on Windows x64 with the .NET 9 SDK and stable Rust with Cargo. The .NET project builds and publishes the Rust helper alongside the WPF application.
+
+Run `./Publish-Portable.ps1 -Version 0.1.0` in PowerShell to build and test `bin/DiskScope-win-x64.zip`. The release workflow uses the version from the Git tag.
+
+For a smaller local build that requires the .NET 9 Desktop Runtime, use the following commands.
 
 ```powershell
 cargo test --locked --manifest-path mft\Cargo.toml
