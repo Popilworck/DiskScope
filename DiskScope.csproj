@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>DiskScope.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.HeapCount" Value="4"/>
+    <RuntimeHostConfigurationOption Include="System.GC.DynamicAdaptationMode" Value="0"/>
+  </ItemGroup>
+  <PropertyGroup>
+    <CargoExe Condition="Exists('$(USERPROFILE)\.cargo\bin\cargo.exe')">$(USERPROFILE)\.cargo\bin\cargo.exe</CargoExe>
+    <CargoExe Condition="'$(CargoExe)'==''">cargo</CargoExe>
+    <RustTarget>$(MSBuildProjectDirectory)\bin\rust-target</RustTarget>
+  </PropertyGroup>
+  <Target Name="BuildMft" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)'!='true'">
+    <Exec Command="&quot;$(CargoExe)&quot; build --release --locked --manifest-path mft\Cargo.toml --target-dir &quot;$(RustTarget)&quot;" />
+  </Target>
+  <ItemGroup>
+    <Content Include="$(RustTarget)\release\diskscope-mft.exe" Link="DiskScope.Mft.exe"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>
